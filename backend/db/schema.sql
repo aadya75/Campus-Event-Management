@@ -26,6 +26,30 @@ CREATE TABLE IF NOT EXISTS events (
 );
 
 ALTER TABLE events ADD COLUMN IF NOT EXISTS image_url TEXT;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS reminder_sent_at TIMESTAMPTZ;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS cap80_alerted BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS cap_full_alerted BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id         SERIAL PRIMARY KEY,
+  user_id    INTEGER      NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type       VARCHAR(30)  NOT NULL DEFAULT 'info',
+  title      VARCHAR(200) NOT NULL,
+  body       TEXT         NOT NULL DEFAULT '',
+  link       VARCHAR(255),
+  read_at    TIMESTAMPTZ,
+  created_at TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS favorites (
+  student_id INTEGER     NOT NULL REFERENCES users(id)  ON DELETE CASCADE,
+  event_id   INTEGER     NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (student_id, event_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_favorites_event ON favorites(event_id);
 
 CREATE TABLE IF NOT EXISTS registrations (
   id            SERIAL PRIMARY KEY,
