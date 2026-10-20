@@ -6,3 +6,7 @@ if (!process.env.JWT_SECRET || !process.env.DATABASE_URL) {
 }
 const port = process.env.PORT || 5000;
 app.listen(port, () => console.log(`CEMS API running on http://localhost:${port}`));
+
+if (process.env.NODE_ENV !== 'test') {
+  require('./services/reminders').startReminderJob();
+}

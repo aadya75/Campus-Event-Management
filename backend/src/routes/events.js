@@ -187,7 +187,9 @@ router.patch('/:id(\\d+)/status', authenticate, authorize('admin'), async (req, 
       [status, req.params.id]
     );
     if (!rows[0]) throw new HttpError(404, 'Event not found');
-    notify(rows[0].organizer_email, `Event ${status}`, `Your event "${rows[0].title}" was ${status}.`);
+    notify(rows[0].organizer_email, `Event ${status}`, `Your event "${rows[0].title}" was ${status}.`, {
+      userId: rows[0].organizer_id, type: 'event', link: '/organizer',
+    });
     res.json({ event: rows[0] });
   } catch (err) {
     next(err);

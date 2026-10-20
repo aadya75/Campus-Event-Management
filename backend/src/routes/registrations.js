@@ -7,6 +7,37 @@ const { notify } = require('../services/notification');
 const router = express.Router();
 router.use(authenticate, authorize('student'));
 
+const CANCEL_DEADLINE_HOURS = Number(process.env.CANCEL_DEADLINE_HOURS ?? 24);
+
+// Notifies the organizer once when an event hits ~80% and 100% capacity.
+async function checkCapacityAlerts(eventId, seatsLeft, capacity) {
+  const filled = capacity - seatsLeft;
+  const pct = filled / capacity;
+  let flag = null;
+  if (seatsLeft === 0) flag = 'cap_full_alerted';
+  else if (pct >= 0.8) flag = 'cap80_alerted';
+  if (!flag) return;
+  try {
+    const { rows } = await query(
+      `UPDATE events SET ${flag} = TRUE WHERE id = $1 AND ${flag} = FALSE
+       RETURNING title, (SELECT email FROM users WHERE id = events.organizer_id) AS organizer_email,
+                 (SELECT id FROM users WHERE id = events.organizer_id) AS organizer_id`,
+      [eventId]
+    );
+    if (rows[0]) {
+      const ev = rows[0];
+      const msg = seatsLeft === 0
+        ? `"${ev.title}" is now full (${capacity}/${capacity} seats).`
+        : `"${ev.title}" is ${Math.round(pct * 100)}% full (${filled}/${capacity} seats).`;
+      await notify(ev.organizer_email, 'Capacity alert', msg, {
+        userId: ev.organizer_id, type: 'capacity', link: '/organizer',
+      });
+    }
+  } catch (err) {
+    console.error('[CAPACITY] alert failed:', err.message);
+  }
+}
+
 // FR-04: register. Row lock + transaction prevents double-booking the last seat.
 router.post('/events/:id(\\d+)/register', async (req, res, next) => {
   const client = await pool.connect();
@@ -37,7 +68,10 @@ router.post('/events/:id(\\d+)/register', async (req, res, next) => {
     await client.query('COMMIT');
 
     const { rows: u } = await query('SELECT email FROM users WHERE id=$1', [req.user.id]);
-    notify(u[0].email, 'Registration confirmed', `You are registered for "${ev.title}".`); // FR-06
+    notify(u[0].email, 'Registration confirmed', `You are registered for "${ev.title}".`, {
+      userId: req.user.id, type: 'registration', link: `/events/${ev.id}`,
+    }); // FR-06
+    checkCapacityAlerts(ev.id, ev.seats_available - 1, ev.capacity);
     res.status(201).json({ registration: reg[0], seats_available: ev.seats_available - 1 });
   } catch (err) {
     await client.query('ROLLBACK');
@@ -82,7 +116,9 @@ router.delete('/events/:id(\\d+)/register', async (req, res, next) => {
       );
       await client.query('UPDATE events SET seats_available = seats_available - 1 WHERE id = $1', [req.params.id]);
       await client.query('DELETE FROM waitlist WHERE student_id = $1 AND event_id = $2', [waitlisted[0].student_id, req.params.id]);
-      notify(waitlisted[0].email, 'Waitlist: You got a seat!', `A seat opened up for "${waitlisted[0].title}". You are now registered.`);
+      notify(waitlisted[0].email, 'Waitlist: You got a seat!', `A seat opened up for "${waitlisted[0].title}". You are now registered.`, {
+        userId: waitlisted[0].student_id, type: 'waitlist', link: `/events/${req.params.id}`,
+      });
     }
 
     await client.query('COMMIT');
@@ -141,7 +177,9 @@ router.post('/events/:id(\\d+)/waitlist', async (req, res, next) => {
     await client.query('COMMIT');
 
     const { rows: u } = await query('SELECT email FROM users WHERE id=$1', [req.user.id]);
-    notify(u[0].email, 'Joined waitlist', `You've joined the waitlist for "${ev.title}". We'll notify you if a seat opens up.`);
+    notify(u[0].email, 'Joined waitlist', `You've joined the waitlist for "${ev.title}". We'll notify you if a seat opens up.`, {
+      userId: req.user.id, type: 'waitlist', link: `/events/${ev.id}`,
+    });
     res.status(201).json({ message: 'Joined waitlist' });
   } catch (err) {
     await client.query('ROLLBACK');

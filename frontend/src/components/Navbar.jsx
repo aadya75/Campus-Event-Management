@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import NotificationBell from './NotificationBell';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -36,6 +37,7 @@ export default function Navbar() {
 
         {user ? (
           <>
+            <NotificationBell />
             <span className="user-info">
               {user.name} ({user.role})
             </span>
