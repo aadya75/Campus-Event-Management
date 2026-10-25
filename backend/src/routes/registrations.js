@@ -86,7 +86,11 @@ router.delete('/events/:id(\\d+)/register', async (req, res, next) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query('SELECT id FROM events WHERE id = $1 FOR UPDATE', [req.params.id]);
+    const { rows: evRows } = await client.query(
+      'SELECT id, event_date FROM events WHERE id = $1 FOR UPDATE', [req.params.id]);
+    const ev = evRows[0];
+    if (ev && new Date(ev.event_date).getTime() - Date.now() < CANCEL_DEADLINE_HOURS * 3600e3)
+      throw new HttpError(400, `Cancellations close ${CANCEL_DEADLINE_HOURS} hours before the event`);
     const { rows } = await client.query(
       `UPDATE registrations SET status='cancelled'
        WHERE student_id=$1 AND event_id=$2 AND status='registered' RETURNING *`,
