@@ -211,7 +211,8 @@ router.delete('/events/:id(\\d+)/waitlist', async (req, res, next) => {
 router.get('/waitlist/mine', async (req, res, next) => {
   try {
     const { rows } = await query(
-      `SELECT w.id, w.joined_at, e.id AS event_id, e.title, e.venue, e.event_date, e.seats_available
+      `SELECT w.id, w.joined_at, e.id AS event_id, e.title, e.venue, e.event_date, e.seats_available,
+        (SELECT COUNT(*) FROM waitlist w2 WHERE w2.event_id = w.event_id AND w2.joined_at < w.joined_at) + 1 AS position
        FROM waitlist w JOIN events e ON e.id = w.event_id
        WHERE w.student_id = $1 ORDER BY w.joined_at ASC`,
       [req.user.id]

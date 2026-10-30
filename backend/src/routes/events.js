@@ -212,4 +212,43 @@ router.get('/:id(\\d+)/registrants', authenticate, authorize('organizer', 'admin
   }
 });
 
+// Organizer/admin: download registrant list as CSV
+router.get('/:id(\\d+)/registrants.csv', authenticate, authorize('organizer', 'admin'), async (req, res, next) => {
+  try {
+    await getOwnedEvent(req.params.id, req.user);
+    const { rows } = await query(
+      `SELECT u.name, u.email, r.registered_at
+       FROM registrations r JOIN users u ON u.id = r.student_id
+       WHERE r.event_id = $1 AND r.status = 'registered' ORDER BY r.registered_at`,
+      [req.params.id]
+    );
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = [
+      'Name,Email,Registered At',
+      ...rows.map((r) => [r.name, r.email, new Date(r.registered_at).toISOString()].map(esc).join(',')),
+    ].join('\n');
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', `attachment; filename="registrants-${req.params.id}.csv"`);
+    res.send(csv);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Organizer/admin: view the waitlist for an event (ordered by join time)
+router.get('/:id(\\d+)/waitlist', authenticate, authorize('organizer', 'admin'), async (req, res, next) => {
+  try {
+    await getOwnedEvent(req.params.id, req.user);
+    const { rows } = await query(
+      `SELECT w.joined_at, u.name, u.email
+       FROM waitlist w JOIN users u ON u.id = w.student_id
+       WHERE w.event_id = $1 ORDER BY w.joined_at`,
+      [req.params.id]
+    );
+    res.json({ waitlist: rows });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;

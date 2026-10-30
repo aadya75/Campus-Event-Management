@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api/client';
+import { api, apiDownload } from '../api/client';
 import EventForm from '../components/EventForm';
 
 export default function OrganizerDashboard() {
   const [events, setEvents] = useState([]);
   const [editing, setEditing] = useState(null); // null | 'new' | event object
-  const [registrants, setRegistrants] = useState(null);
+  const [panel, setPanel] = useState(null); // { kind: 'registrants'|'waitlist', ev, list }
   const [error, setError] = useState('');
 
   const load = () => api('/events/manage/list').then((d) => setEvents(d.events)).catch((e) => setError(e.message));
@@ -24,7 +24,15 @@ export default function OrganizerDashboard() {
     try { await api(`/events/${ev.id}`, { method: 'DELETE' }); load(); } catch (e) { setError(e.message); }
   };
   const showRegistrants = async (ev) => {
-    try { const d = await api(`/events/${ev.id}/registrants`); setRegistrants({ ev, list: d.registrants }); }
+    try { const d = await api(`/events/${ev.id}/registrants`); setPanel({ kind: 'registrants', ev, list: d.registrants }); }
+    catch (e) { setError(e.message); }
+  };
+  const showWaitlist = async (ev) => {
+    try { const d = await api(`/events/${ev.id}/waitlist`); setPanel({ kind: 'waitlist', ev, list: d.waitlist }); }
+    catch (e) { setError(e.message); }
+  };
+  const exportCsv = async (ev) => {
+    try { await apiDownload(`/events/${ev.id}/registrants.csv`, `registrants-${ev.id}.csv`); }
     catch (e) { setError(e.message); }
   };
 
@@ -44,16 +52,25 @@ export default function OrganizerDashboard() {
           </div>
           <div className="row">
             <button className="btn small ghost" onClick={() => showRegistrants(ev)}>Registrants</button>
+            <button className="btn small ghost" onClick={() => showWaitlist(ev)}>Waitlist</button>
+            <button className="btn small ghost" onClick={() => exportCsv(ev)}>CSV</button>
             <button className="btn small" onClick={() => setEditing(ev)}>Edit</button>
             <button className="btn small danger" onClick={() => remove(ev)}>Delete</button>
           </div>
         </div>
       ))}
-      {registrants && (
+      {panel && (
         <div className="card">
-          <div className="row"><h3>Registrants: {registrants.ev.title}</h3><button className="btn small ghost" onClick={() => setRegistrants(null)}>Close</button></div>
-          {registrants.list.length === 0 ? <p className="muted">No registrations yet.</p> :
-            <ul>{registrants.list.map((r) => <li key={r.id}>{r.name} ({r.email})</li>)}</ul>}
+          <div className="row">
+            <h3>{panel.kind === 'waitlist' ? 'Waitlist' : 'Registrants'}: {panel.ev.title}</h3>
+            <button className="btn small ghost" onClick={() => setPanel(null)}>Close</button>
+          </div>
+          {panel.list.length === 0 ? <p className="muted">Nobody here yet.</p> :
+            panel.kind === 'waitlist' ? (
+              <ol>{panel.list.map((w, i) => <li key={i}>{w.name} ({w.email}) — joined {new Date(w.joined_at).toLocaleString()}</li>)}</ol>
+            ) : (
+              <ul>{panel.list.map((r) => <li key={r.id}>{r.name} ({r.email})</li>)}</ul>
+            )}
         </div>
       )}
     </>
