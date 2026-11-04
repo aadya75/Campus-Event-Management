@@ -18,9 +18,14 @@ export default function Navbar() {
         </Link>
 
         {user?.role === 'student' && (
-          <Link to="/my-registrations">
-            My Registrations
-          </Link>
+          <>
+            <Link to="/my-registrations">
+              My Registrations
+            </Link>
+            <Link to="/saved">
+              Saved
+            </Link>
+          </>
         )}
 
         {user?.role === 'organizer' && (

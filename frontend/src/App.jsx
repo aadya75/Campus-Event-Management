@@ -5,6 +5,7 @@ import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Events from './pages/Events';
 import MyRegistrations from './pages/MyRegistrations';
+import SavedEvents from './pages/SavedEvents';
 import OrganizerDashboard from './pages/OrganizerDashboard';
 import AdminApprovals from './pages/AdminApprovals';
 
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/signup" element={<Signup />} />
           <Route path="/events" element={<Events />} />
           <Route path="/my-registrations" element={<Guard roles={['student']}><MyRegistrations /></Guard>} />
+          <Route path="/saved" element={<Guard roles={['student']}><SavedEvents /></Guard>} />
           <Route path="/organizer" element={<Guard roles={['organizer']}><OrganizerDashboard /></Guard>} />
           <Route path="/admin" element={<Guard roles={['admin']}><AdminApprovals /></Guard>} />
           <Route path="*" element={<p>Page not found.</p>} />

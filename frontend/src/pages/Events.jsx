@@ -20,6 +20,7 @@ export default function Events() {
   const [events, setEvents] = useState([]);
   const [mine, setMine] = useState(new Set());
   const [waitlisted, setWaitlisted] = useState(new Set());
+  const [favs, setFavs] = useState(new Set());
   const [imageErrors, setImageErrors] = useState(new Set());
 
   const [filters, setFilters] = useState({
@@ -53,8 +54,9 @@ export default function Events() {
     setEvents(d.events);
 
     if (user?.role === 'student') {
-      const r = await api('/registrations/mine');
-      const w = await api('/waitlist/mine');
+      const [r, w, f] = await Promise.all([
+        api('/registrations/mine'), api('/waitlist/mine'), api('/favorites/mine'),
+      ]);
 
       setMine(
         new Set(
@@ -64,6 +66,11 @@ export default function Events() {
       setWaitlisted(
         new Set(
           w.waitlist.map((x) => x.event_id)
+        )
+      );
+      setFavs(
+        new Set(
+          f.events.map((x) => x.id)
         )
       );
     }
@@ -78,6 +85,23 @@ export default function Events() {
       })
     );
   }, [load]);
+
+  const toggleFav = async (ev) => {
+    if (!user) return nav('/login');
+    try {
+      await api(`/events/${ev.id}/favorite`, {
+        method: 'POST',
+        body: { favorite: !favs.has(ev.id) },
+      });
+      setFavs((s) => {
+        const n = new Set(s);
+        n.has(ev.id) ? n.delete(ev.id) : n.add(ev.id);
+        return n;
+      });
+    } catch (e) {
+      setMsg({ type: 'error', text: e.message });
+    }
+  };
 
   const act = async (ev, action) => {
     if (!user) {
@@ -311,6 +335,7 @@ export default function Events() {
           {events.map((ev) => {
             const registered = mine.has(ev.id);
             const onWaitlist = waitlisted.has(ev.id);
+            const isFav = favs.has(ev.id);
             const full = ev.seats_available < 1;
 
             return (
@@ -380,6 +405,16 @@ export default function Events() {
                   </div>
 
                   <div className="event-footer">
+
+                    {user && (
+                      <button
+                        className={`fav-btn small ${isFav ? 'on' : ''}`}
+                        onClick={() => toggleFav(ev)}
+                        title={isFav ? 'Remove from saved' : 'Save event'}
+                      >
+                        {isFav ? '♥' : '♡'}
+                      </button>
+                    )}
 
                     <div className="seat-info">
                       <div className="seat-label">
