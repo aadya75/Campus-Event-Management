@@ -4,6 +4,7 @@ import Navbar from './components/Navbar';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import Events from './pages/Events';
+import EventDetail from './pages/EventDetail';
 import MyRegistrations from './pages/MyRegistrations';
 import SavedEvents from './pages/SavedEvents';
 import OrganizerDashboard from './pages/OrganizerDashboard';
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/events" element={<Events />} />
+          <Route path="/events/:id" element={<EventDetail />} />
           <Route path="/my-registrations" element={<Guard roles={['student']}><MyRegistrations /></Guard>} />
           <Route path="/saved" element={<Guard roles={['student']}><SavedEvents /></Guard>} />
           <Route path="/organizer" element={<Guard roles={['organizer']}><OrganizerDashboard /></Guard>} />

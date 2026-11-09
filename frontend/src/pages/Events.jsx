@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
@@ -371,7 +371,9 @@ export default function Events() {
                 {/* CONTENT */}
                 <div className="event-card-content">
 
-                  <h3>{ev.title}</h3>
+                  <h3>
+                    <Link to={`/events/${ev.id}`} className="card-link">{ev.title}</Link>
+                  </h3>
 
                   <p className="event-description">
                     {ev.description}
