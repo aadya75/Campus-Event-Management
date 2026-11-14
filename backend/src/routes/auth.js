@@ -56,6 +56,35 @@ router.post('/login', async (req, res, next) => {
   }
 });
 
+// Update own profile: name and/or password
+router.patch('/me', authenticate, async (req, res, next) => {
+  try {
+    const { name, password } = req.body || {};
+    const sets = [];
+    const params = [];
+    if (name !== undefined) {
+      if (!name?.trim()) throw new HttpError(400, 'Name cannot be empty');
+      params.push(name.trim());
+      sets.push(`name = $${params.length}`);
+    }
+    if (password !== undefined) {
+      if (password.length < 8) throw new HttpError(400, 'Password must be at least 8 characters');
+      params.push(await bcrypt.hash(password, 10));
+      sets.push(`password_hash = $${params.length}`);
+    }
+    if (!sets.length) throw new HttpError(400, 'Nothing to update');
+    params.push(req.user.id);
+    const { rows } = await query(
+      `UPDATE users SET ${sets.join(', ')} WHERE id = $${params.length}
+       RETURNING id, name, email, role`,
+      params
+    );
+    res.json({ user: publicUser(rows[0]) });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/me', authenticate, async (req, res, next) => {
   try {
     const { rows } = await query('SELECT id, name, email, role FROM users WHERE id = $1', [

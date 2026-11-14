@@ -7,6 +7,7 @@ import Events from './pages/Events';
 import EventDetail from './pages/EventDetail';
 import MyRegistrations from './pages/MyRegistrations';
 import SavedEvents from './pages/SavedEvents';
+import Profile from './pages/Profile';
 import OrganizerDashboard from './pages/OrganizerDashboard';
 import AdminApprovals from './pages/AdminApprovals';
 
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="/events/:id" element={<EventDetail />} />
           <Route path="/my-registrations" element={<Guard roles={['student']}><MyRegistrations /></Guard>} />
           <Route path="/saved" element={<Guard roles={['student']}><SavedEvents /></Guard>} />
+          <Route path="/profile" element={<Guard roles={['student', 'organizer', 'admin']}><Profile /></Guard>} />
           <Route path="/organizer" element={<Guard roles={['organizer']}><OrganizerDashboard /></Guard>} />
           <Route path="/admin" element={<Guard roles={['admin']}><AdminApprovals /></Guard>} />
           <Route path="*" element={<p>Page not found.</p>} />

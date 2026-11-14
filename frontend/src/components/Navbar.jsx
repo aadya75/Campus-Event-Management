@@ -43,9 +43,9 @@ export default function Navbar() {
         {user ? (
           <>
             <NotificationBell />
-            <span className="user-info">
-              {user.name} ({user.role})
-            </span>
+            <Link to="/profile" className="user-info" title="Profile">
+              {user.name}
+            </Link>
 
             <button
               className="btn small"

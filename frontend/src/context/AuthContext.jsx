@@ -24,7 +24,12 @@ export function AuthProvider({ children }) {
   };
   const login = (email, password) => authenticate('/auth/login', { email, password });
   const signup = (form) => authenticate('/auth/signup', form);
+  const updateProfile = async (body) => {
+    const d = await api('/auth/me', { method: 'PATCH', body });
+    setUser(d.user);
+    return d.user;
+  };
   const logout = () => { tokenStore.clear(); setUser(null); };
 
-  return <AuthContext.Provider value={{ user, loading, login, signup, logout }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, loading, login, signup, updateProfile, logout }}>{children}</AuthContext.Provider>;
 }
