@@ -13,6 +13,7 @@ app.use('/api/events', require('./routes/events'));
 app.use('/api', require('./routes/registrations'));
 app.use('/api', require('./routes/notifications'));
 app.use('/api', require('./routes/favorites'));
+app.use('/api/admin', require('./routes/admin'));
 app.use((req, res) => res.status(404).json({ error: 'Route not found' }));
 app.use(errorHandler);
 

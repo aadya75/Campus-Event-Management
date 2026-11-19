@@ -36,7 +36,7 @@ export default function Navbar() {
 
         {user?.role === 'admin' && (
           <Link to="/admin">
-            Approvals
+            Admin
           </Link>
         )}
 
