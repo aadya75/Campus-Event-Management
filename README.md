@@ -28,6 +28,18 @@ npm run dev              # http://localhost:5173
 
 **Demo logins** (password `Password123`): admin@cems.test, organizer@cems.test, student@cems.test
 
+## Features
+
+- **Roles**: student, organizer, admin (enforced server-side via JWT + RBAC)
+- **Events**: catalog with search/category/upcoming filters, image URLs, admin approval workflow
+- **Registration**: transactional seat booking (no over-booking), waitlist with auto seat-assignment, cancel deadline (`CANCEL_DEADLINE_HOURS`, default 24h)
+- **Notifications**: in-app bell (Navbar) + optional SMTP e-mail (`SMTP_*` vars); covers registration, waitlist promotion, approvals, capacity alerts (80%/full), and event reminders (`REMINDER_HOURS`, default 24h before start, hourly job)
+- **Favorites**: students can save events (`/saved` page)
+- **Organizer**: create/edit/delete events, registrant list, waitlist view, CSV export of registrants
+- **Admin**: approve/reject events, user directory
+- **Profile**: students/organizers/admins can update name and password
+- **Security**: helmet headers, rate limiting on `/api/auth`
+
 **Tests** (optional): set `TEST_DATABASE_URL` to a separate database, never your real one, then
 ```bash
 cd backend
